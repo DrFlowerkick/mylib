@@ -2,10 +2,8 @@
 
 mod bfs;
 mod dfs;
-mod prune_root;
 
 pub use bfs::*;
 pub use dfs::*;
-pub use prune_root::*;
 
 use super::{Heuristic, MCTSAlgo, MCTSGame, MCTSTree};

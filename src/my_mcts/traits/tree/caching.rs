@@ -7,5 +7,4 @@ pub trait TranspositionTable<State, ID>: Clone + Sync + Send {
     }
     fn insert(&mut self, _state: State, _value: ID) {}
     fn clear(&mut self) {}
-    fn reserve(&mut self, _additional: usize) {}
 }

@@ -2,7 +2,7 @@
 
 use crate::my_mcts::{ExpansionPolicy, SolverPolicy};
 
-use super::{Heuristic, MCTSAlgo, MCTSGame, MCTSNode, UCTCache};
+use super::{GuaranteedOutcome, Heuristic, MCTSAlgo, MCTSGame, MCTSNode, UCTCache};
 
 #[derive(Clone)]
 pub struct BaseNode<G, H, A, UC>
@@ -116,11 +116,20 @@ where
         self.solver
             .update(children.map(|c| &c.solver), is_fully_expanded)
     }
+    fn filter_select_move(&self, child: &Self) -> bool {
+        self.solver.filter_select_move(&child.solver)
+    }
+}
+
+impl<G, H, A, UC> GuaranteedOutcome<G> for BaseNode<G, H, A, UC>
+where
+    G: MCTSGame,
+    H: Heuristic<G, A::Score>,
+    A: MCTSAlgo<G, H>,
+    UC: UCTCache<G, A::UCT, A::Config>,
+{
     fn get_guaranteed_outcome(&self) -> Option<G::Outcome> {
         self.solver
             .get_guaranteed_outcome(G::current_player(&self.state))
-    }
-    fn filter_select_move(&self, child: &Self) -> bool {
-        self.solver.filter_select_move(&child.solver)
     }
 }

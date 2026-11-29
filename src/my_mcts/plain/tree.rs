@@ -2,8 +2,9 @@ use crate::my_mcts::SimulationScore;
 
 // plain implementation of MCTSTree
 use super::{
-    super::utils::BfsWalker, BaseEdge, BaseNode, Heuristic, MCTSAlgo, MCTSEdge, MCTSGame, MCTSNode,
-    MCTSTree, PruneToRoot, TranspositionHashMap, TranspositionTable, UCTStatsPolicy,
+    BaseEdge, BaseNode, BfsWalker, GuaranteedOutcome, Heuristic, MCTSAlgo, MCTSEdge, MCTSGame,
+    MCTSNode, MCTSTree, PruneToRoot, Reserve, TranspositionHashMap, TranspositionTable, TreeSize,
+    UCTStatsPolicy,
 };
 
 // plain type of TranspositionHashMap, which works with PlainTree
@@ -222,10 +223,6 @@ where
         }
     }
 
-    fn get_tree_size(&self) -> usize {
-        self.nodes.len()
-    }
-
     fn init_root(&mut self, state: G::State) -> Self::NodeID {
         // Clear any existing nodes and edges
         self.root_id = 0;
@@ -412,10 +409,6 @@ where
         }
     }
 
-    fn get_guaranteed_outcome(&self) -> Option<G::Outcome> {
-        self.nodes[self.root_id].get_guaranteed_outcome()
-    }
-
     fn select_child_with_best_uct(
         &mut self,
         path_node: Self::PathNode,
@@ -550,12 +543,6 @@ where
             } => Some(self.edges[parent_id][edge_idx].1.get_move()),
         }
     }
-
-    fn reserve(&mut self, additional: usize) {
-        self.nodes.reserve(additional);
-        self.edges.reserve(additional);
-        self.transposition_table.reserve(additional);
-    }
 }
 
 // pruning to root is only allowed for PlainTree, if no transposition table is used,
@@ -597,5 +584,56 @@ where
         for (id, node) in nodes.iter().enumerate() {
             tt.insert(node.get_state().clone(), id);
         }
+    }
+    fn prune_to_root_if<F>(&mut self, pred: F)
+    where
+        F: Fn(usize, usize) -> bool,
+    {
+        let total_size = self.nodes.len();
+        let size_from_root = total_size - self.root_id;
+        if pred(total_size, size_from_root) {
+            self.prune_to_root();
+        }
+    }
+}
+
+impl<G, H, A, USP, TT> Reserve for PlainTree<G, H, A, USP, TT>
+where
+    G: MCTSGame,
+    H: Heuristic<G, A::Score>,
+    A: MCTSAlgo<G, H>,
+    USP: UCTStatsPolicy<G, H, A>,
+    TT: TranspositionTable<G::State, usize> + Reserve,
+{
+    fn reserve(&mut self, additional: usize) {
+        self.nodes.reserve(additional);
+        self.edges.reserve(additional);
+        self.transposition_table.reserve(additional);
+    }
+}
+
+impl<G, H, A, USP, TT> TreeSize for PlainTree<G, H, A, USP, TT>
+where
+    G: MCTSGame,
+    H: Heuristic<G, A::Score>,
+    A: MCTSAlgo<G, H>,
+    USP: UCTStatsPolicy<G, H, A>,
+    TT: TranspositionTable<G::State, usize>,
+{
+    fn get_tree_size(&self) -> usize {
+        self.nodes.len()
+    }
+}
+
+impl<G, H, A, USP, TT> GuaranteedOutcome<G> for PlainTree<G, H, A, USP, TT>
+where
+    G: MCTSGame,
+    H: Heuristic<G, A::Score>,
+    A: MCTSAlgo<G, H>,
+    USP: UCTStatsPolicy<G, H, A>,
+    TT: TranspositionTable<G::State, usize>,
+{
+    fn get_guaranteed_outcome(&self) -> Option<G::Outcome> {
+        self.nodes[self.root_id].get_guaranteed_outcome()
     }
 }

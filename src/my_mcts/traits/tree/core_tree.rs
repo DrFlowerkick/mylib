@@ -18,7 +18,6 @@ where
     type PathNode: Copy + Eq + std::fmt::Debug;
 
     fn root_id(&self) -> Option<Self::NodeID>;
-    fn get_tree_size(&self) -> usize;
     fn init_root(&mut self, state: G::State) -> Self::NodeID;
     fn set_root(&mut self, new_root_id: Self::NodeID);
     fn get_node_id(
@@ -53,7 +52,6 @@ where
     fn get_target_accumulated_value(&self, path_node: Self::PathNode) -> f32;
     fn get_target_outcome(&self, path_node: Self::PathNode) -> Option<G::Outcome>;
     fn get_visits_from_parent(&self, path_node: Self::PathNode) -> usize;
-    fn get_guaranteed_outcome(&self) -> Option<G::Outcome>;
     fn select_child_with_best_uct(
         &mut self,
         path_node: Self::PathNode,
@@ -78,5 +76,4 @@ where
     fn update_root_solver(&mut self) -> bool;
     fn filter_select_move(&self, path_node: Self::PathNode) -> bool;
     fn get_move(&self, path_node: Self::PathNode) -> Option<&G::Move>;
-    fn reserve(&mut self, additional: usize);
 }

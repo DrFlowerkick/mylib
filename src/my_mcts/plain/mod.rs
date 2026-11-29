@@ -12,8 +12,8 @@ pub use algo::*;
 pub use tree::*;
 
 use super::{
-    BaseEdge, BaseNode, ExpansionPolicy, Heuristic, MCTSAlgo, MCTSConfig, MCTSEdge, MCTSGame,
-    MCTSNode, MCTSTree, MoveStats, PruneToRoot, SelectMovePolicy, SimulationPolicy,
-    SimulationScore, SolverPolicy, TranspositionHashMap, TranspositionTable, TwoPlayerScore,
-    UCTPolicy, UCTStatsPolicy,
+    BaseEdge, BaseNode, BfsWalker, ExpansionPolicy, GuaranteedOutcome, Heuristic, MCTSAlgo,
+    MCTSConfig, MCTSEdge, MCTSGame, MCTSNode, MCTSTree, MoveStats, PruneToRoot, Reserve,
+    SelectMovePolicy, SimulationPolicy, SimulationScore, SolverPolicy, TranspositionHashMap,
+    TranspositionTable, TreeSize, TwoPlayerScore, UCTPolicy, UCTStatsPolicy,
 };
