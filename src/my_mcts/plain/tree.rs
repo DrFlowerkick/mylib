@@ -550,6 +550,12 @@ where
             } => Some(self.edges[parent_id][edge_idx].1.get_move()),
         }
     }
+
+    fn reserve(&mut self, additional: usize) {
+        self.nodes.reserve(additional);
+        self.edges.reserve(additional);
+        self.transposition_table.reserve(additional);
+    }
 }
 
 // pruning to root is only allowed for PlainTree, if no transposition table is used,

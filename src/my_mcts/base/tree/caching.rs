@@ -47,4 +47,8 @@ where
     fn clear(&mut self) {
         self.table.clear();
     }
+
+    fn reserve(&mut self, additional: usize) {
+        self.table.reserve(additional);
+    }
 }
