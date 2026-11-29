@@ -568,13 +568,11 @@ where
         // with transposition table it is possible, that root has nodes "below"
         // it, which were created before root. Therefore we need to find minimum
         // node id after root in edges
-        let min_id = self
-            .edges
+        let min_id = self.edges[root_id..]
             .iter()
-            .flat_map(|e| e.iter())
-            .map(|(i, _)| *i)
+            .flat_map(|e| e.iter().map(|(i, _)| *i))
             .min()
-            .unwrap();
+            .unwrap_or_default();
 
         // remove all nodes and edges before min_id
         self.nodes.drain(..min_id);
