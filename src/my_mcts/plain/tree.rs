@@ -565,14 +565,25 @@ where
             return;
         }
 
-        // remove all nodes and edges before root_id
-        self.nodes.drain(..root_id);
-        self.edges.drain(..root_id);
+        // with transposition table it is possible, that root has nodes "below"
+        // it, which were created before root. Therefore we need to find minimum
+        // node id after root in edges
+        let min_id = self
+            .edges
+            .iter()
+            .flat_map(|e| e.iter())
+            .map(|(i, _)| *i)
+            .min()
+            .unwrap();
+
+        // remove all nodes and edges before min_id
+        self.nodes.drain(..min_id);
+        self.edges.drain(..min_id);
 
         // reindex all remaining children
         for edge in self.edges.iter_mut() {
             for (child_id, _) in edge.iter_mut() {
-                *child_id -= root_id;
+                *child_id -= min_id;
             }
         }
 
