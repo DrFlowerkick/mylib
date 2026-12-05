@@ -271,38 +271,37 @@ where
                 self.unexpanded_moves = Some(moves);
                 mv
             }
-        } else {
-            // heuristic progressive widening
-            if let Some(moves) = &mut self.unexpanded_moves {
-                let threshold = Self::threshold(visits, heuristic_config);
-                if force
-                    || (num_children < Self::allowed_children(visits, mcts_config)
-                        && moves.iter().any(|(score, _)| *score >= threshold))
-                {
-                    moves.pop().map(|(_, m)| m)
-                } else {
-                    None
-                }
+        } else
+        // heuristic progressive widening
+        if let Some(moves) = &mut self.unexpanded_moves {
+            let threshold = Self::threshold(visits, heuristic_config);
+            if force
+                || (num_children < Self::allowed_children(visits, mcts_config)
+                    && moves.iter().any(|(score, _)| *score >= threshold))
+            {
+                moves.pop().map(|(_, m)| m)
             } else {
-                let mut heuristic_moves = G::available_moves(state)
-                    .map(|mv| {
-                        (
-                            // current player, because we apply mv of current player to state and want to get
-                            // resulting heuristic score of current player
-                            H::evaluate_move(state, &mv, heuristic_config)
-                                .get_player_score(G::current_player(state)),
-                            mv,
-                        )
-                    })
-                    .collect::<Vec<_>>();
-                heuristic_moves.shuffle(&mut rng());
-                heuristic_moves.sort_unstable_by(|a, b| {
-                    a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal)
-                });
-                let mv = heuristic_moves.pop().map(|(_, m)| m);
-                self.unexpanded_moves = Some(heuristic_moves);
-                mv
+                None
             }
+        } else {
+            let mut heuristic_moves = G::available_moves(state)
+                .map(|mv| {
+                    (
+                        // current player, because we apply mv of current player to state and want to get
+                        // resulting heuristic score of current player
+                        H::evaluate_move(state, &mv, heuristic_config)
+                            .get_player_score(G::current_player(state)),
+                        mv,
+                    )
+                })
+                .collect::<Vec<_>>();
+            heuristic_moves.shuffle(&mut rng());
+            heuristic_moves.sort_unstable_by(|a, b| {
+                a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal)
+            });
+            let mv = heuristic_moves.pop().map(|(_, m)| m);
+            self.unexpanded_moves = Some(heuristic_moves);
+            mv
         }
     }
     fn is_fully_expanded(&self) -> bool {
