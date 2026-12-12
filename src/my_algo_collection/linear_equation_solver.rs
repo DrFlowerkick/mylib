@@ -48,14 +48,15 @@ pub struct Interner {
 
 impl Interner {
     /// Returns the id of `name`, assigning the next free id on first sight.
-    pub fn id(&mut self, name: &str) -> usize {
+    pub fn id(&mut self, name: impl ToString) -> usize {
         let next = self.map.len();
         *self.map.entry(name.to_string()).or_insert(next)
     }
 
     /// Looks up an id without creating one.
-    pub fn get(&self, name: &str) -> Option<usize> {
-        self.map.get(name).copied()
+    pub fn get(&self, name: impl ToString) -> Option<usize> {
+        let name = name.to_string();
+        self.map.get(&name).copied()
     }
 
     /// Number of distinct parameters seen so far (= number of unknowns).
