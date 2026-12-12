@@ -48,14 +48,15 @@ pub struct Interner {
 
 impl Interner {
     /// Returns the id of `name`, assigning the next free id on first sight.
-    pub fn id(&mut self, name: &str) -> usize {
+    pub fn id(&mut self, name: impl ToString) -> usize {
         let next = self.map.len();
         *self.map.entry(name.to_string()).or_insert(next)
     }
 
     /// Looks up an id without creating one.
-    pub fn get(&self, name: &str) -> Option<usize> {
-        self.map.get(name).copied()
+    pub fn get(&self, name: impl ToString) -> Option<usize> {
+        let name = name.to_string();
+        self.map.get(&name).copied()
     }
 
     /// Number of distinct parameters seen so far (= number of unknowns).
@@ -78,9 +79,9 @@ impl Interner {
 /// same for all coordinates; only the right-hand side differs
 pub struct Equation<const N: usize> {
     /// (parameter id, coefficient) pairs on the left-hand side.
-    terms: Vec<(usize, i128)>,
+    pub terms: Vec<(usize, i128)>,
     /// Right-hand side for all coordinates.
-    coord: [i128; N],
+    pub coord: [i128; N],
 }
 
 pub trait ToEquation<const N: usize> {
