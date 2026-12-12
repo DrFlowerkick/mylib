@@ -79,9 +79,9 @@ impl Interner {
 /// same for all coordinates; only the right-hand side differs
 pub struct Equation<const N: usize> {
     /// (parameter id, coefficient) pairs on the left-hand side.
-    terms: Vec<(usize, i128)>,
+    pub terms: Vec<(usize, i128)>,
     /// Right-hand side for all coordinates.
-    coord: [i128; N],
+    pub coord: [i128; N],
 }
 
 pub trait ToEquation<const N: usize> {
