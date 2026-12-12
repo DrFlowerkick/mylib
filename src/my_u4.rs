@@ -1,8 +1,11 @@
 // four bit datatype
 
-use std::ops::{
-    Add, AddAssign, BitAnd, BitAndAssign, BitOr, BitOrAssign, BitXor, BitXorAssign, Not, Shl,
-    ShlAssign, Shr, ShrAssign,
+use std::{
+    fmt,
+    ops::{
+        Add, AddAssign, BitAnd, BitAndAssign, BitOr, BitOrAssign, BitXor, BitXorAssign, Not, Shl,
+        ShlAssign, Shr, ShrAssign,
+    },
 };
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Hash)]
@@ -13,6 +16,9 @@ impl U4 {
     pub fn new(v: u8) -> Self {
         // cut off upper 4 bit
         U4(v & Self::MASK)
+    }
+    pub fn get(&self) -> u8 {
+        self.0
     }
     pub fn count_ones(&self) -> u32 {
         self.0.count_ones()
@@ -119,6 +125,41 @@ impl ShrAssign<u32> for U4 {
         *self = *self >> n;
     }
 }
+
+impl From<U4> for u8 {
+    fn from(v: U4) -> u8 {
+        v.0
+    }
+}
+
+impl TryFrom<u8> for U4 {
+    type Error = U4Error;
+
+    fn try_from(v: u8) -> Result<Self, U4Error> {
+        if v <= Self::MASK {
+            Ok(U4(v))
+        } else {
+            Err(U4Error::OutOfRange(v))
+        }
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum U4Error {
+    OutOfRange(u8),
+}
+
+impl fmt::Display for U4Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            U4Error::OutOfRange(v) => {
+                write!(f, "value {v} does not fit into 4 bits (max 15)")
+            }
+        }
+    }
+}
+
+impl std::error::Error for U4Error {}
 
 #[cfg(test)]
 mod tests {
