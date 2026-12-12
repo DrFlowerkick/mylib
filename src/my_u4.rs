@@ -14,6 +14,12 @@ impl U4 {
         // cut off upper 4 bit
         U4(v & Self::MASK)
     }
+    pub fn count_ones(&self) -> u32 {
+        self.0.count_ones()
+    }
+    pub fn count_zeros(&self) -> u32 {
+        self.0.count_zeros()
+    }
 }
 
 impl Add for U4 {
