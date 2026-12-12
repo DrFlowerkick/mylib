@@ -20,6 +20,18 @@ impl U4 {
     pub fn count_zeros(&self) -> u32 {
         self.0.count_zeros()
     }
+    pub fn rotate_left(&self, mut n: u32) -> U4 {
+        n %= 4;
+        let left = *self << n;
+        let right = *self >> (4 - n);
+        left + right
+    }
+    pub fn rotate_right(&self, mut n: u32) -> U4 {
+        n %= 4;
+        let left = *self << (4 - n);
+        let right = *self >> n;
+        left + right
+    }
 }
 
 impl Add for U4 {
@@ -105,5 +117,19 @@ impl Shr<u32> for U4 {
 impl ShrAssign<u32> for U4 {
     fn shr_assign(&mut self, n: u32) {
         *self = *self >> n;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_rotation() {
+        let three = U4::new(0b0011);
+        assert_eq!(three.rotate_left(3), U4::new(0b1001));
+
+        let five = U4::new(0b0101);
+        assert_eq!(five.rotate_right(1), U4::new(0b1010));
     }
 }
