@@ -1,17 +1,16 @@
 use super::*;
-use crate::my_mcts::{GamePlayer, MCTSGame, WinDrawLoss};
+use crate::my_mcts::{MCTSGame, TwoPlayer, TwoPlayerOutcome};
 
 #[derive(Copy, Clone, PartialEq, Eq, Default, Hash)]
 pub struct TicTacToePlayerAction {
     pub cell: CellIndex3x3,
 }
 
-impl GamePlayer for TicTacToeStatus {
-    fn next(&self) -> Self {
-        match self {
-            TicTacToeStatus::First => TicTacToeStatus::Second,
-            TicTacToeStatus::Second => TicTacToeStatus::First,
-            _ => panic!("Invalid player"),
+impl From<TwoPlayer> for TicTacToeStatus {
+    fn from(value: TwoPlayer) -> Self {
+        match value {
+            TwoPlayer::First => TicTacToeStatus::First,
+            TwoPlayer::Second => TicTacToeStatus::Second,
         }
     }
 }
@@ -21,27 +20,24 @@ impl GamePlayer for TicTacToeStatus {
 #[derive(Clone, Copy, PartialEq, Eq, Default, Hash)]
 pub struct TicTacToeGame {
     pub ttt: TicTacToeGameData,
-    pub current_player: TicTacToeStatus,
-    pub previous_player: TicTacToeStatus,
+    pub current_player: TwoPlayer,
+    pub previous_player: TwoPlayer,
 }
 
 impl TicTacToeGame {
     pub fn new() -> Self {
         TicTacToeGame {
             ttt: TicTacToeGameData::new(),
-            current_player: TicTacToeStatus::First,
-            previous_player: TicTacToeStatus::Second,
+            current_player: TwoPlayer::First,
+            previous_player: TwoPlayer::Second,
         }
     }
-    pub fn set_current_player(&mut self, player: TicTacToeStatus) {
-        match player {
-            TicTacToeStatus::First | TicTacToeStatus::Second => self.current_player = player,
-            _ => panic!("Invalid player"),
-        }
+    pub fn set_current_player(&mut self, player: TwoPlayer) {
+        self.current_player = player;
     }
     pub fn next_player(&mut self) {
         self.previous_player = self.current_player;
-        self.current_player = self.current_player.next();
+        self.current_player = self.current_player.next_player();
     }
 }
 
@@ -51,8 +47,8 @@ pub struct TicTacToeMCTSGame {}
 impl MCTSGame for TicTacToeMCTSGame {
     type State = TicTacToeGame;
     type Move = TicTacToePlayerAction;
-    type Player = TicTacToeStatus;
-    type Outcome = WinDrawLoss;
+    type Player = TwoPlayer;
+    type Outcome = TwoPlayerOutcome;
 
     fn available_moves<'a>(state: &'a Self::State) -> Box<dyn Iterator<Item = Self::Move> + 'a> {
         Box::new(state.ttt.map.iterate().filter_map(|(cell, v)| {
@@ -67,13 +63,15 @@ impl MCTSGame for TicTacToeMCTSGame {
     fn apply_move(state: &Self::State, mv: &Self::Move) -> Self::State {
         let mut new_state = *state;
         // apply the move for current player
-        new_state.ttt.set_cell_value(mv.cell, state.current_player);
+        new_state
+            .ttt
+            .set_cell_value(mv.cell, state.current_player.into());
         // set the next player
         new_state.next_player();
         new_state
     }
 
-    fn evaluate(state: &Self::State) -> Option<WinDrawLoss> {
+    fn evaluate(state: &Self::State) -> Option<TwoPlayerOutcome> {
         state.ttt.get_status().evaluate()
     }
 
@@ -83,9 +81,6 @@ impl MCTSGame for TicTacToeMCTSGame {
     fn previous_player(state: &Self::State) -> Self::Player {
         state.previous_player
     }
-    fn perspective_player() -> Self::Player {
-        TicTacToeStatus::First
-    }
 }
 
 #[cfg(test)]
@@ -94,16 +89,16 @@ mod tests {
     use rand::{prelude::*, rng};
 
     use crate::my_mcts::{
-        BaseConfig, DefaultSimulationPolicy, DynamicC, ExpandAll, GameOutcome,
-        HybridWithScoreCache, MCTSAlgo, MostVisited, MostVisitedAndMaxMean, NoHeuristic, NoSolver,
-        NoTranspositionTable, NodeOnly, PlainMCTS, PlainTree, ProgressiveWidening, SolverBounds,
-        StaticC, TranspositionHashMap,
+        BaseConfig, DefaultSimulationPolicy, DynamicC, ExpandAll, HybridWithScoreCache, MCTSAlgo,
+        MostVisited, MostVisitedAndMaxMean, NoHeuristic, NoSolver, NoTranspositionTable, NodeOnly,
+        PlainMCTS, PlainTree, ProgressiveWidening, SimulationScore, SolverBounds, StaticC,
+        TranspositionHashMap, TwoPlayerPlainMCTS, TwoPlayerScore,
     };
 
-    type TTTBasicMCTS = PlainMCTS<
+    type TTTBasicMCTS = TwoPlayerPlainMCTS<
         TicTacToeMCTSGame,
         NoHeuristic,
-        BaseConfig<TicTacToeStatus>,
+        BaseConfig<TwoPlayer>,
         StaticC,
         ExpandAll<TicTacToeMCTSGame>,
         DefaultSimulationPolicy,
@@ -112,12 +107,12 @@ mod tests {
     >;
     type TTTBasicMCTSTree =
         PlainTree<TicTacToeMCTSGame, NoHeuristic, TTTBasicMCTS, NodeOnly, NoTranspositionTable>;
-    type TTTFullMCTS = PlainMCTS<
+    type TTTFullMCTS = TwoPlayerPlainMCTS<
         TicTacToeMCTSGame,
         NoHeuristic,
-        BaseConfig<TicTacToeStatus>,
+        BaseConfig<TwoPlayer>,
         DynamicC,
-        ProgressiveWidening<TicTacToeMCTSGame, BaseConfig<TicTacToeStatus>>,
+        ProgressiveWidening<TicTacToeMCTSGame, BaseConfig<TwoPlayer>>,
         DefaultSimulationPolicy,
         MostVisitedAndMaxMean,
         SolverBounds<TicTacToeMCTSGame>,
@@ -153,39 +148,37 @@ mod tests {
                 PlainMCTS::new(BaseConfig::default(), NoHeuristic {});
             let mut mcts_tree_tic_tac_toe: TTTBasicMCTSTree = PlainTree::new(EXPECTED_NUM_NODES);
             let mut ttt_game_data = TicTacToeGame::new();
-            ttt_game_data.set_current_player(TicTacToeStatus::First);
+            ttt_game_data.set_current_player(TwoPlayer::First);
             let mut time_out = TIME_OUT_FIRST_TURN;
             let mut is_solved = None;
+            let mut turn = 0;
 
             while TicTacToeMCTSGame::evaluate(&ttt_game_data).is_none() {
+                turn += 1;
                 match ttt_game_data.current_player {
-                    TicTacToeStatus::First => {
+                    TwoPlayer::First => {
                         let start = Instant::now();
                         mcts_tic_tac_toe.set_root(&ttt_game_data, &mut mcts_tree_tic_tac_toe, 2);
                         while start.elapsed() < time_out && is_solved.is_none() {
-                            is_solved = mcts_tic_tac_toe.iterate(&mut mcts_tree_tic_tac_toe);
+                            is_solved = mcts_tic_tac_toe.iterate(&mut mcts_tree_tic_tac_toe, turn);
                             if let Some(outcome) = is_solved {
                                 eprintln!("{:?} after {:?}", outcome, start.elapsed());
                             }
                         }
                         time_out = TIME_OUT_SUCCESSIVE_TURNS;
                         let selected_move =
-                            *mcts_tic_tac_toe.select_move(&mut mcts_tree_tic_tac_toe);
+                            mcts_tic_tac_toe.select_move(&mut mcts_tree_tic_tac_toe).0;
                         eprintln!("me : {}", selected_move.cell);
                         ttt_game_data =
-                            TicTacToeMCTSGame::apply_move(&ttt_game_data, &selected_move);
+                            TicTacToeMCTSGame::apply_move(&ttt_game_data, selected_move);
                     }
-                    TicTacToeStatus::Second => {
+                    TwoPlayer::Second => {
                         // let opp act by choosing a random action
                         let opp_move = TicTacToeMCTSGame::available_moves(&ttt_game_data)
                             .choose(&mut rng())
                             .expect("No available moves");
                         eprintln!("opp: {}", opp_move.cell);
                         ttt_game_data = TicTacToeMCTSGame::apply_move(&ttt_game_data, &opp_move);
-                    }
-                    _ => {
-                        eprintln!("Invalid player");
-                        panic!("Invalid player");
                     }
                 }
             }
@@ -203,9 +196,11 @@ mod tests {
                     panic!("vacant: Game ended without winner!?");
                 }
             }
-            wins += TicTacToeMCTSGame::evaluate(&ttt_game_data)
-                .unwrap()
-                .to_score();
+            let score = TwoPlayerScore::from(TicTacToeMCTSGame::evaluate(&ttt_game_data).unwrap());
+            wins += <TwoPlayerScore as SimulationScore<TicTacToeMCTSGame>>::get_player_score(
+                &score,
+                TwoPlayer::First,
+            );
         }
         println!("{} wins out of 50 matches.", wins);
         assert!(wins > 45.0);
@@ -220,39 +215,37 @@ mod tests {
                 PlainMCTS::new(BaseConfig::default(), NoHeuristic {});
             let mut mcts_tree_tic_tac_toe: TTTBasicMCTSTree = PlainTree::new(EXPECTED_NUM_NODES);
             let mut ttt_game_data = TicTacToeGame::new();
-            ttt_game_data.set_current_player(TicTacToeStatus::First);
+            ttt_game_data.set_current_player(TwoPlayer::First);
             let mut time_out = TIME_OUT_FIRST_TURN;
             let mut is_solved = None;
+            let mut turn = 0;
 
             while TicTacToeMCTSGame::evaluate(&ttt_game_data).is_none() {
+                turn += 1;
                 match ttt_game_data.current_player {
-                    TicTacToeStatus::First => {
+                    TwoPlayer::First => {
                         let start = Instant::now();
                         mcts_tic_tac_toe.set_root(&ttt_game_data, &mut mcts_tree_tic_tac_toe, 2);
                         while start.elapsed() < time_out && is_solved.is_none() {
-                            is_solved = mcts_tic_tac_toe.iterate(&mut mcts_tree_tic_tac_toe);
+                            is_solved = mcts_tic_tac_toe.iterate(&mut mcts_tree_tic_tac_toe, turn);
                             if let Some(outcome) = is_solved {
                                 eprintln!("{:?} after {:?}", outcome, start.elapsed());
                             }
                         }
                         time_out = TIME_OUT_SUCCESSIVE_TURNS;
                         let selected_move =
-                            *mcts_tic_tac_toe.select_move(&mut mcts_tree_tic_tac_toe);
+                            mcts_tic_tac_toe.select_move(&mut mcts_tree_tic_tac_toe).0;
                         eprintln!("me : {}", selected_move.cell);
                         ttt_game_data =
-                            TicTacToeMCTSGame::apply_move(&ttt_game_data, &selected_move);
+                            TicTacToeMCTSGame::apply_move(&ttt_game_data, selected_move);
                     }
-                    TicTacToeStatus::Second => {
+                    TwoPlayer::Second => {
                         // let opp act by choosing a random action
                         let opp_move = TicTacToeMCTSGame::available_moves(&ttt_game_data)
                             .choose(&mut rng())
                             .expect("No available moves");
                         eprintln!("opp: {}", opp_move.cell);
                         ttt_game_data = TicTacToeMCTSGame::apply_move(&ttt_game_data, &opp_move);
-                    }
-                    _ => {
-                        eprintln!("Invalid player");
-                        panic!("Invalid player");
                     }
                 }
             }
@@ -270,9 +263,11 @@ mod tests {
                     panic!("vacant: Game ended without winner!?");
                 }
             }
-            wins += TicTacToeMCTSGame::evaluate(&ttt_game_data)
-                .unwrap()
-                .to_score();
+            let score = TwoPlayerScore::from(TicTacToeMCTSGame::evaluate(&ttt_game_data).unwrap());
+            wins += <TwoPlayerScore as SimulationScore<TicTacToeMCTSGame>>::get_player_score(
+                &score,
+                TwoPlayer::First,
+            );
         }
         println!("{} wins out of 50 matches.", wins);
         assert!(wins > 45.0);
@@ -288,7 +283,7 @@ mod tests {
             let mut first_mcts_tree_tic_tac_toe: TTTBasicMCTSTree =
                 PlainTree::new(EXPECTED_NUM_NODES);
             let mut first_ttt_game_data = TicTacToeGame::new();
-            first_ttt_game_data.set_current_player(TicTacToeStatus::First);
+            first_ttt_game_data.set_current_player(TwoPlayer::First);
             let mut first_time_out = TIME_OUT_FIRST_TURN;
             let mut is_solved_first = None;
             let second_mcts_tic_tac_toe: TTTFullMCTS =
@@ -296,12 +291,14 @@ mod tests {
             let mut second_mcts_tree_tic_tac_toe: TTTFullMCTSTree =
                 PlainTree::new(EXPECTED_NUM_NODES);
             let mut second_ttt_game_data = TicTacToeGame::new();
-            second_ttt_game_data.set_current_player(TicTacToeStatus::Second);
+            second_ttt_game_data.set_current_player(TwoPlayer::Second);
             let mut second_time_out = TIME_OUT_FIRST_TURN;
             let mut is_solved_second = None;
 
             let mut first = true;
+            let mut turn = 0;
             while TicTacToeMCTSGame::evaluate(&first_ttt_game_data).is_none() {
+                turn += 1;
                 let mut iteration_counter: usize = 0;
                 if first {
                     let start = Instant::now();
@@ -312,21 +309,22 @@ mod tests {
                     );
                     while start.elapsed() < first_time_out && is_solved_first.is_none() {
                         is_solved_first =
-                            first_mcts_tic_tac_toe.iterate(&mut first_mcts_tree_tic_tac_toe);
+                            first_mcts_tic_tac_toe.iterate(&mut first_mcts_tree_tic_tac_toe, turn);
                         iteration_counter += 1;
                         if let Some(outcome) = is_solved_first {
                             eprintln!("first {:?} after {:?}", outcome, start.elapsed());
                         }
                     }
                     first_time_out = TIME_OUT_SUCCESSIVE_TURNS;
-                    let selected_move =
-                        *first_mcts_tic_tac_toe.select_move(&mut first_mcts_tree_tic_tac_toe);
+                    let selected_move = first_mcts_tic_tac_toe
+                        .select_move(&mut first_mcts_tree_tic_tac_toe)
+                        .0;
                     eprintln!(
                         "first : {} (Iterations: {})",
                         selected_move.cell, iteration_counter
                     );
                     first_ttt_game_data =
-                        TicTacToeMCTSGame::apply_move(&first_ttt_game_data, &selected_move);
+                        TicTacToeMCTSGame::apply_move(&first_ttt_game_data, selected_move);
                     second_ttt_game_data =
                         TicTacToeMCTSGame::apply_move(&second_ttt_game_data, &selected_move);
                     first = false;
@@ -338,24 +336,25 @@ mod tests {
                         2,
                     );
                     while start.elapsed() < second_time_out && is_solved_second.is_none() {
-                        is_solved_second =
-                            second_mcts_tic_tac_toe.iterate(&mut second_mcts_tree_tic_tac_toe);
+                        is_solved_second = second_mcts_tic_tac_toe
+                            .iterate(&mut second_mcts_tree_tic_tac_toe, turn);
                         iteration_counter += 1;
                         if let Some(outcome) = is_solved_second {
                             eprintln!("second {:?} after {:?}", outcome, start.elapsed());
                         }
                     }
                     second_time_out = TIME_OUT_SUCCESSIVE_TURNS;
-                    let selected_move =
-                        *second_mcts_tic_tac_toe.select_move(&mut second_mcts_tree_tic_tac_toe);
+                    let selected_move = second_mcts_tic_tac_toe
+                        .select_move(&mut second_mcts_tree_tic_tac_toe)
+                        .0;
                     eprintln!(
                         "second: {} (Iterations: {}",
                         selected_move.cell, iteration_counter
                     );
                     second_ttt_game_data =
-                        TicTacToeMCTSGame::apply_move(&second_ttt_game_data, &selected_move);
+                        TicTacToeMCTSGame::apply_move(&second_ttt_game_data, selected_move);
                     first_ttt_game_data =
-                        TicTacToeMCTSGame::apply_move(&first_ttt_game_data, &selected_move);
+                        TicTacToeMCTSGame::apply_move(&first_ttt_game_data, selected_move);
                     first = true;
                 }
             }
@@ -376,9 +375,12 @@ mod tests {
                     panic!("vacant: Game ended without winner!?");
                 }
             }
-            wins += TicTacToeMCTSGame::evaluate(&first_ttt_game_data)
-                .unwrap()
-                .to_score();
+            let score =
+                TwoPlayerScore::from(TicTacToeMCTSGame::evaluate(&first_ttt_game_data).unwrap());
+            wins += <TwoPlayerScore as SimulationScore<TicTacToeMCTSGame>>::get_player_score(
+                &score,
+                TwoPlayer::First,
+            );
         }
         println!("{} wins out of 50 matches.", wins);
         assert_eq!(wins, 25.0);

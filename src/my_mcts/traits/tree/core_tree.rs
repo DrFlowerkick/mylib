@@ -11,14 +11,13 @@ use super::{Heuristic, MCTSAlgo, MCTSGame};
 pub trait MCTSTree<G, H, A>
 where
     G: MCTSGame,
-    H: Heuristic<G>,
+    H: Heuristic<G, A::Score>,
     A: MCTSAlgo<G, H>,
 {
     type NodeID: Copy + Eq + std::fmt::Debug;
     type PathNode: Copy + Eq + std::fmt::Debug;
 
     fn root_id(&self) -> Option<Self::NodeID>;
-    fn get_tree_size(&self) -> usize;
     fn init_root(&mut self, state: G::State) -> Self::NodeID;
     fn set_root(&mut self, new_root_id: Self::NodeID);
     fn get_node_id(
@@ -53,8 +52,6 @@ where
     fn get_target_accumulated_value(&self, path_node: Self::PathNode) -> f32;
     fn get_target_outcome(&self, path_node: Self::PathNode) -> Option<G::Outcome>;
     fn get_visits_from_parent(&self, path_node: Self::PathNode) -> usize;
-    fn get_win_probability(&self) -> f32;
-    fn get_guaranteed_outcome(&self) -> Option<G::Outcome>;
     fn select_child_with_best_uct(
         &mut self,
         path_node: Self::PathNode,
@@ -68,12 +65,13 @@ where
     ) -> bool;
     fn pop_target_expandable_move(
         &mut self,
+        current_turn: usize,
         path_node: Self::PathNode,
         force: bool,
         mcts_config: &A::Config,
         heuristic_config: &H::Config,
     ) -> Option<G::Move>;
-    fn update_stats(&mut self, path_node: Self::PathNode, result: f32);
+    fn update_stats(&mut self, path_node: Self::PathNode, result: A::Score);
     fn update_solver(&mut self, path_node: Self::PathNode, previous_solver_changed: bool) -> bool;
     fn update_root_solver(&mut self) -> bool;
     fn filter_select_move(&self, path_node: Self::PathNode) -> bool;

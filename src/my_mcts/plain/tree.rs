@@ -1,7 +1,10 @@
+use crate::my_mcts::SimulationScore;
+
 // plain implementation of MCTSTree
 use super::{
-    super::utils::BfsWalker, BaseEdge, BaseNode, Heuristic, MCTSAlgo, MCTSEdge, MCTSGame, MCTSNode,
-    MCTSTree, PruneToRoot, TranspositionHashMap, TranspositionTable, UCTStatsPolicy,
+    BaseEdge, BaseNode, BfsWalker, GuaranteedOutcome, Heuristic, MCTSAlgo, MCTSEdge, MCTSGame,
+    MCTSNode, MCTSTree, PruneToRoot, Reserve, TranspositionHashMap, TranspositionTable, TreeSize,
+    UCTStatsPolicy,
 };
 
 // plain type of TranspositionHashMap, which works with PlainTree
@@ -23,7 +26,7 @@ type MutChildrenIterItem<'a, G, H, A, UN, UE> = (
 pub struct PlainTree<G, H, A, USP, TT>
 where
     G: MCTSGame,
-    H: Heuristic<G>,
+    H: Heuristic<G, A::Score>,
     A: MCTSAlgo<G, H>,
     USP: UCTStatsPolicy<G, H, A>,
     TT: TranspositionTable<G::State, usize>,
@@ -37,7 +40,7 @@ where
 impl<G, H, A, USP, TT> PlainTree<G, H, A, USP, TT>
 where
     G: MCTSGame,
-    H: Heuristic<G>,
+    H: Heuristic<G, A::Score>,
     A: MCTSAlgo<G, H>,
     USP: UCTStatsPolicy<G, H, A>,
     TT: TranspositionTable<G::State, usize>,
@@ -203,7 +206,7 @@ impl PlainPathNode {
 impl<G, H, A, USP, TT> MCTSTree<G, H, A> for PlainTree<G, H, A, USP, TT>
 where
     G: MCTSGame,
-    H: Heuristic<G>,
+    H: Heuristic<G, A::Score>,
     A: MCTSAlgo<G, H>,
     USP: UCTStatsPolicy<G, H, A>,
     TT: TranspositionTable<G::State, usize>,
@@ -218,10 +221,6 @@ where
         } else {
             Some(self.root_id)
         }
-    }
-
-    fn get_tree_size(&self) -> usize {
-        self.nodes.len()
     }
 
     fn init_root(&mut self, state: G::State) -> Self::NodeID {
@@ -410,27 +409,6 @@ where
         }
     }
 
-    fn get_win_probability(&self) -> f32 {
-        // ToDo: exploitation score of root is from view of opponent, not perspective player
-        // quick fix: 1.0 - exploitation score. But is this valid?
-        if self.nodes[self.root_id].get_accumulated_value().is_some() {
-            // node contains exploitation stats
-            1.0 - self.nodes[self.root_id].calc_exploitation_score()
-        } else {
-            // edges only -> total uct is some of children edges
-            // previous_player for exploitation score is current player of root
-            let previous_player = G::current_player(self.nodes[self.root_id].get_state());
-            1.0 - self.edges[self.root_id]
-                .iter()
-                .map(|(_, e)| e.calc_exploitation_score(previous_player))
-                .sum::<f32>()
-        }
-    }
-
-    fn get_guaranteed_outcome(&self) -> Option<G::Outcome> {
-        self.nodes[self.root_id].get_guaranteed_outcome()
-    }
-
     fn select_child_with_best_uct(
         &mut self,
         path_node: Self::PathNode,
@@ -448,9 +426,9 @@ where
         {
             let node_uct = child.calc_exploitation_score()
                 + child.calc_exploration_score(parent_visits, mcts_config);
-            let previous_player = G::previous_player(child.get_state());
-            let edge_uct = edge_to_child.calc_exploitation_score(previous_player)
-                + edge_to_child.calc_exploration_score(previous_player, parent_visits, mcts_config);
+            let acting_player = G::previous_player(child.get_state());
+            let edge_uct = edge_to_child.calc_exploitation_score()
+                + edge_to_child.calc_exploration_score(parent_visits, mcts_config, acting_player);
 
             let uct = node_uct + edge_uct;
             if uct > best_uct {
@@ -488,6 +466,7 @@ where
 
     fn pop_target_expandable_move(
         &mut self,
+        current_turn: usize,
         path_node: Self::PathNode,
         force: bool,
         mcts_config: &A::Config,
@@ -497,6 +476,7 @@ where
         let id = self.target(path_node);
         let num_children = self.count_children(id);
         self.nodes[id].pop_expandable_move(
+            current_turn,
             visits,
             num_children,
             force,
@@ -505,10 +485,13 @@ where
         )
     }
 
-    fn update_stats(&mut self, path_node: Self::PathNode, result: f32) {
+    fn update_stats(&mut self, path_node: Self::PathNode, result: A::Score) {
+        // result is update from view of previous player, because result is a
+        // consequence of the move of previous player
         match path_node {
             PlainPathNode::Root(root_id) => {
-                self.nodes[root_id].update_stats(result);
+                let acting_player = G::previous_player(self.get_node_state(root_id));
+                self.nodes[root_id].update_stats(result.get_player_score(acting_player));
             }
             PlainPathNode::Via {
                 parent_id,
@@ -516,12 +499,12 @@ where
             } => {
                 // update states of node
                 let child_id = self.edges[parent_id][edge_idx].0;
-                self.nodes[child_id].update_stats(result);
+                let acting_player = G::previous_player(self.get_node_state(child_id));
+                self.nodes[child_id].update_stats(result.get_player_score(acting_player));
                 // update stats of edge
-                let state = self.nodes[child_id].get_state();
                 self.edges[parent_id][edge_idx]
                     .1
-                    .update_stats(state, result);
+                    .update_stats(result.get_player_score(acting_player));
             }
         }
     }
@@ -567,7 +550,7 @@ where
 impl<G, H, A, USP, TT> PruneToRoot for PlainTree<G, H, A, USP, TT>
 where
     G: MCTSGame,
-    H: Heuristic<G>,
+    H: Heuristic<G, A::Score>,
     A: MCTSAlgo<G, H>,
     USP: UCTStatsPolicy<G, H, A>,
     TT: TranspositionTable<G::State, usize>,
@@ -582,14 +565,23 @@ where
             return;
         }
 
-        // remove all nodes and edges before root_id
-        self.nodes.drain(..root_id);
-        self.edges.drain(..root_id);
+        // with transposition table it is possible, that root has nodes "below"
+        // it, which were created before root. Therefore we need to find minimum
+        // node id after root in edges
+        let min_id = self.edges[root_id..]
+            .iter()
+            .flat_map(|e| e.iter().map(|(i, _)| *i))
+            .min()
+            .unwrap_or_default();
+
+        // remove all nodes and edges before min_id
+        self.nodes.drain(..min_id);
+        self.edges.drain(..min_id);
 
         // reindex all remaining children
         for edge in self.edges.iter_mut() {
             for (child_id, _) in edge.iter_mut() {
-                *child_id -= root_id;
+                *child_id -= min_id;
             }
         }
 
@@ -601,5 +593,56 @@ where
         for (id, node) in nodes.iter().enumerate() {
             tt.insert(node.get_state().clone(), id);
         }
+    }
+    fn prune_to_root_if<F>(&mut self, pred: F)
+    where
+        F: Fn(usize, usize) -> bool,
+    {
+        let total_size = self.nodes.len();
+        let size_from_root = total_size - self.root_id;
+        if pred(total_size, size_from_root) {
+            self.prune_to_root();
+        }
+    }
+}
+
+impl<G, H, A, USP, TT> Reserve for PlainTree<G, H, A, USP, TT>
+where
+    G: MCTSGame,
+    H: Heuristic<G, A::Score>,
+    A: MCTSAlgo<G, H>,
+    USP: UCTStatsPolicy<G, H, A>,
+    TT: TranspositionTable<G::State, usize> + Reserve,
+{
+    fn reserve(&mut self, additional: usize) {
+        self.nodes.reserve(additional);
+        self.edges.reserve(additional);
+        self.transposition_table.reserve(additional);
+    }
+}
+
+impl<G, H, A, USP, TT> TreeSize for PlainTree<G, H, A, USP, TT>
+where
+    G: MCTSGame,
+    H: Heuristic<G, A::Score>,
+    A: MCTSAlgo<G, H>,
+    USP: UCTStatsPolicy<G, H, A>,
+    TT: TranspositionTable<G::State, usize>,
+{
+    fn get_tree_size(&self) -> usize {
+        self.nodes.len()
+    }
+}
+
+impl<G, H, A, USP, TT> GuaranteedOutcome<G> for PlainTree<G, H, A, USP, TT>
+where
+    G: MCTSGame,
+    H: Heuristic<G, A::Score>,
+    A: MCTSAlgo<G, H>,
+    USP: UCTStatsPolicy<G, H, A>,
+    TT: TranspositionTable<G::State, usize>,
+{
+    fn get_guaranteed_outcome(&self) -> Option<G::Outcome> {
+        self.nodes[self.root_id].get_guaranteed_outcome()
     }
 }

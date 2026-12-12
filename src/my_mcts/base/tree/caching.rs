@@ -1,6 +1,6 @@
 // base implementations for all caching traits including TranspositionTable
 
-use super::TranspositionTable;
+use super::{Reserve, TranspositionTable};
 
 use std::collections::HashMap;
 
@@ -46,5 +46,15 @@ where
 
     fn clear(&mut self) {
         self.table.clear();
+    }
+}
+
+impl<State, ID> Reserve for TranspositionHashMap<State, ID>
+where
+    State: Eq + std::hash::Hash + Clone + Sync + Send,
+    ID: Clone + Sync + Send,
+{
+    fn reserve(&mut self, additional: usize) {
+        self.table.reserve(additional);
     }
 }

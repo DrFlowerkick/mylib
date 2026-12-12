@@ -2,13 +2,13 @@
 
 use crate::my_mcts::{ExpansionPolicy, SolverPolicy};
 
-use super::{Heuristic, MCTSAlgo, MCTSGame, MCTSNode, UCTCache};
+use super::{GuaranteedOutcome, Heuristic, MCTSAlgo, MCTSGame, MCTSNode, UCTCache};
 
 #[derive(Clone)]
 pub struct BaseNode<G, H, A, UC>
 where
     G: MCTSGame,
-    H: Heuristic<G>,
+    H: Heuristic<G, A::Score>,
     A: MCTSAlgo<G, H>,
     UC: UCTCache<G, A::UCT, A::Config>,
 {
@@ -21,7 +21,7 @@ where
 impl<G, H, A, UC> MCTSNode<G, H, A> for BaseNode<G, H, A, UC>
 where
     G: MCTSGame,
-    H: Heuristic<G>,
+    H: Heuristic<G, A::Score>,
     A: MCTSAlgo<G, H>,
     UC: UCTCache<G, A::UCT, A::Config>,
 {
@@ -40,8 +40,7 @@ where
 
     // -------------- UCT --------------
     fn calc_exploitation_score(&self) -> f32 {
-        self.uct_cache
-            .calc_exploitation_score(G::previous_player(&self.state))
+        self.uct_cache.calc_exploitation_score()
     }
 
     fn calc_exploration_score(&mut self, parent_visits: usize, mcts_config: &A::Config) -> f32 {
@@ -53,8 +52,7 @@ where
     }
 
     fn update_stats(&mut self, result: f32) {
-        self.uct_cache
-            .update_stats(result, G::previous_player(&self.state));
+        self.uct_cache.update_stats(result);
     }
 
     fn get_visits(&self) -> Option<usize> {
@@ -79,6 +77,7 @@ where
 
     fn pop_expandable_move(
         &mut self,
+        current_turn: usize,
         visits: usize,
         num_children: usize,
         force: bool,
@@ -87,6 +86,7 @@ where
     ) -> Option<G::Move> {
         let (state, ep) = (&self.state, &mut self.expansion_policy);
         ep.pop_expandable_move(
+            current_turn,
             state,
             visits,
             num_children,
@@ -116,10 +116,20 @@ where
         self.solver
             .update(children.map(|c| &c.solver), is_fully_expanded)
     }
-    fn get_guaranteed_outcome(&self) -> Option<G::Outcome> {
-        self.solver.get_guaranteed_outcome()
-    }
     fn filter_select_move(&self, child: &Self) -> bool {
         self.solver.filter_select_move(&child.solver)
+    }
+}
+
+impl<G, H, A, UC> GuaranteedOutcome<G> for BaseNode<G, H, A, UC>
+where
+    G: MCTSGame,
+    H: Heuristic<G, A::Score>,
+    A: MCTSAlgo<G, H>,
+    UC: UCTCache<G, A::UCT, A::Config>,
+{
+    fn get_guaranteed_outcome(&self) -> Option<G::Outcome> {
+        self.solver
+            .get_guaranteed_outcome(G::current_player(&self.state))
     }
 }

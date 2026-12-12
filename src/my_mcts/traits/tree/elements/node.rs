@@ -5,7 +5,7 @@ use super::{Heuristic, MCTSAlgo, MCTSGame};
 pub trait MCTSNode<G, H, A>: Clone + Sync + Send
 where
     G: MCTSGame,
-    H: Heuristic<G>,
+    H: Heuristic<G, A::Score>,
     A: MCTSAlgo<G, H>,
 {
     fn new(state: G::State) -> Self;
@@ -26,6 +26,7 @@ where
     ) -> bool;
     fn pop_expandable_move(
         &mut self,
+        current_turn: usize,
         visits: usize,
         num_children: usize,
         force: bool,
@@ -38,6 +39,5 @@ where
     fn get_outcome(&self) -> Option<G::Outcome>;
     fn filter_selection(&self, child: &Self) -> bool;
     fn update_solver<'a>(&'a mut self, children: impl Iterator<Item = &'a Self>) -> bool;
-    fn get_guaranteed_outcome(&self) -> Option<G::Outcome>;
     fn filter_select_move(&self, child: &Self) -> bool;
 }
