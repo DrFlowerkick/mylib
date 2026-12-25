@@ -13,6 +13,7 @@ pub struct BaseConfig<Player: GamePlayer> {
     pub exploration_boost: HashMap<Player, f32>,
     pub progressive_widening_constant: f32,
     pub progressive_widening_exponent: f32,
+    pub early_cut_off_turn: usize,
     pub early_cut_off_depth: usize,
 }
 
@@ -23,6 +24,7 @@ impl<Player: GamePlayer> Default for BaseConfig<Player> {
             exploration_boost: HashMap::new(),
             progressive_widening_constant: 2.0,
             progressive_widening_exponent: 0.5,
+            early_cut_off_turn: 1,
             early_cut_off_depth: 20,
         }
     }
@@ -40,6 +42,9 @@ impl<Player: GamePlayer> MCTSConfig<Player> for BaseConfig<Player> {
     }
     fn progressive_widening_exponent(&self) -> f32 {
         self.progressive_widening_exponent
+    }
+    fn early_cut_off_turn(&self) -> usize {
+        self.early_cut_off_turn
     }
     fn early_cut_off_depth(&self) -> usize {
         self.early_cut_off_depth
