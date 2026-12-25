@@ -4,7 +4,6 @@ use super::{
     ExpansionPolicy, Heuristic, MCTSAlgo, MCTSConfig, MCTSGame, MCTSTree, MoveStats,
     SelectMovePolicy, SimulationPolicy, SimulationScore, SolverPolicy, TwoPlayerScore, UCTPolicy,
 };
-use rand::{prelude::IteratorRandom, rng};
 
 pub type TwoPlayerPlainMCTS<G, H, MC, UP, EP, SP, MP, SO> =
     PlainMCTS<G, H, MC, UP, EP, SP, TwoPlayerScore, MP, SO>;
@@ -234,12 +233,18 @@ where
                         break heuristic;
                     }
 
-                    // choose next state randomly
+                    // set next state with move provided by simulation policy (default is random
+                    // selection of available moves)
                     current_state = G::apply_move(
                         &current_state,
-                        &G::available_moves(&current_state)
-                            .choose(&mut rng())
-                            .expect("No available moves"),
+                        &SP::select_move(
+                            current_turn,
+                            &current_state,
+                            depth,
+                            &self.mcts_config,
+                            &self.heuristic_config,
+                        )
+                        .expect("No available moves"),
                     );
                     depth += 1;
 

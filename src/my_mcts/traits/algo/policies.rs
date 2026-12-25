@@ -1,6 +1,7 @@
 // policy traits of mcts
 
 use super::{Heuristic, MCTSConfig, MCTSGame, SimulationScore};
+use rand::{prelude::IteratorRandom, rng};
 
 pub trait UCTPolicy<G: MCTSGame, Config: MCTSConfig<G::Player>>: Clone + Sync + Send {
     fn exploitation_score(accumulated_value: f32, visits: usize) -> f32 {
@@ -53,7 +54,6 @@ pub trait ExpansionPolicy<
     fn is_fully_expanded(&self) -> bool;
 }
 
-// return value ist heuristic value at cutoff
 pub trait SimulationPolicy<
     G: MCTSGame,
     S: SimulationScore<G>,
@@ -61,6 +61,8 @@ pub trait SimulationPolicy<
     Config: MCTSConfig<G::Player>,
 >: Clone + Sync + Send
 {
+    // if state meets the cutoff condition, should_cutoff() returns a SimulationScore,
+    // which should approximate the final score, e.g. the heuristic value of given state
     fn should_cutoff(
         _current_turn: usize,
         _state: &G::State,
@@ -69,6 +71,18 @@ pub trait SimulationPolicy<
         _heuristic_config: &H::Config,
     ) -> Option<S> {
         None
+    }
+    // default behavior is random choose of next move
+    // inputs are provided for alternative behaviors, e.g.
+    // using heuristic or some deterministic algo
+    fn select_move(
+        _current_turn: usize,
+        state: &G::State,
+        _depth: usize,
+        _mcts_config: &Config,
+        _heuristic_config: &H::Config,
+    ) -> Option<G::Move> {
+        G::available_moves(state).choose(&mut rng())
     }
 }
 

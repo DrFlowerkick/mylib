@@ -16,6 +16,10 @@ pub trait MCTSConfig<Player: GamePlayer>: Clone + Sync + Send {
     fn progressive_widening_exponent(&self) -> f32 {
         0.5
     }
+    // check in simulation every nth turn for cut off
+    fn early_cut_off_turn(&self) -> usize {
+        1
+    }
     fn early_cut_off_depth(&self) -> usize {
         20
     }
