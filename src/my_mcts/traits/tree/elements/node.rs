@@ -1,6 +1,6 @@
 // MCTSNode defines the node structure of a tree node of the MCTS tree
 
-use super::{Heuristic, MCTSAlgo, MCTSGame};
+use super::{Heuristic, MCTSAlgo, MCTSGame, MCTSObject};
 
 pub trait MCTSNode<G, H, A>: Clone + Sync + Send
 where
@@ -24,7 +24,7 @@ where
         mcts_config: &A::Config,
         heuristic_config: &H::Config,
     ) -> bool;
-    fn pop_expandable_move(
+    fn pop_expandable_object(
         &mut self,
         current_turn: usize,
         visits: usize,
@@ -32,7 +32,7 @@ where
         force: bool,
         mcts_config: &A::Config,
         heuristic_config: &H::Config,
-    ) -> Option<G::Move>;
+    ) -> MCTSObject<G>;
     fn is_fully_expanded(&self) -> bool;
     // solver
     fn set_outcome(&mut self, outcome: G::Outcome);

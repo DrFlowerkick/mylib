@@ -24,6 +24,13 @@ pub trait UCTPolicy<G: MCTSGame, Config: MCTSConfig<G::Player>>: Clone + Sync + 
     }
 }
 
+#[derive(Clone)]
+pub enum MCTSObject<G: MCTSGame> {
+    Move(G::Move),
+    State(G::Move, G::State),
+    None,
+}
+
 pub trait ExpansionPolicy<
     G: MCTSGame,
     S: SimulationScore<G>,
@@ -41,7 +48,7 @@ pub trait ExpansionPolicy<
         false
     }
     #[allow(clippy::too_many_arguments)]
-    fn pop_expandable_move(
+    fn pop_expandable_object(
         &mut self,
         current_turn: usize,
         state: &G::State,
@@ -50,7 +57,7 @@ pub trait ExpansionPolicy<
         force: bool,
         mcts_config: &Config,
         heuristic_config: &H::Config,
-    ) -> Option<G::Move>;
+    ) -> MCTSObject<G>;
     fn is_fully_expanded(&self) -> bool;
 }
 
@@ -75,14 +82,17 @@ pub trait SimulationPolicy<
     // default behavior is random choose of next move
     // inputs are provided for alternative behaviors, e.g.
     // using heuristic or some deterministic algo
-    fn select_move(
+    fn select_object(
         _current_turn: usize,
         state: &G::State,
         _depth: usize,
         _mcts_config: &Config,
         _heuristic_config: &H::Config,
-    ) -> Option<G::Move> {
-        G::available_moves(state).choose(&mut rng())
+    ) -> MCTSObject<G> {
+        G::available_moves(state)
+            .choose(&mut rng())
+            .map(MCTSObject::Move)
+            .unwrap_or(MCTSObject::None)
     }
 }
 

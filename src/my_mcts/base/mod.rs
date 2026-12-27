@@ -18,7 +18,7 @@ pub use tree::*;
 
 use super::{
     ExpansionPolicy, GamePlayer, GuaranteedOutcome, Heuristic, HeuristicConfig, MCTSAlgo,
-    MCTSConfig, MCTSEdge, MCTSGame, MCTSNode, MoveStats, Reserve, SelectMovePolicy,
+    MCTSConfig, MCTSEdge, MCTSGame, MCTSNode, MCTSObject, MoveStats, Reserve, SelectMovePolicy,
     SimulationPolicy, SimulationScore, SolverPolicy, TranspositionTable, UCTCache, UCTPolicy,
     UCTStatsPolicy,
 };

@@ -11,5 +11,4 @@ pub trait Heuristic<G: MCTSGame, S: SimulationScore<G>>: Clone + Sync + Send {
     type Config: HeuristicConfig + Clone + Sync + Send;
 
     fn evaluate_state(state: &G::State, heuristic_config: &Self::Config) -> S;
-    fn evaluate_move(state: &G::State, mv: &G::Move, heuristic_config: &Self::Config) -> S;
 }

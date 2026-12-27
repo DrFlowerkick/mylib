@@ -8,4 +8,4 @@ pub use edge::*;
 pub use node::*;
 pub use uct_caching::*;
 
-use super::{Heuristic, MCTSAlgo, MCTSConfig, MCTSGame, UCTPolicy};
+use super::{Heuristic, MCTSAlgo, MCTSConfig, MCTSGame, MCTSObject, UCTPolicy};

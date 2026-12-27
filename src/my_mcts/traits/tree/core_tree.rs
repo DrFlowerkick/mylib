@@ -1,6 +1,6 @@
 // tree trait of mcts
 
-use super::{Heuristic, MCTSAlgo, MCTSGame};
+use super::{Heuristic, MCTSAlgo, MCTSGame, MCTSObject};
 
 // ToDo: This API is kinda "unsafe". We expect proper usage, but it is easily broken, e.g.:
 // - call set_root() with a new_root_id, which does not exist in tree.
@@ -63,14 +63,14 @@ where
         mcts_config: &A::Config,
         heuristic_config: &H::Config,
     ) -> bool;
-    fn pop_target_expandable_move(
+    fn pop_target_expandable_object(
         &mut self,
         current_turn: usize,
         path_node: Self::PathNode,
         force: bool,
         mcts_config: &A::Config,
         heuristic_config: &H::Config,
-    ) -> Option<G::Move>;
+    ) -> MCTSObject<G>;
     fn update_stats(&mut self, path_node: Self::PathNode, result: A::Score);
     fn update_solver(&mut self, path_node: Self::PathNode, previous_solver_changed: bool) -> bool;
     fn update_root_solver(&mut self) -> bool;

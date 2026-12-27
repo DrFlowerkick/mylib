@@ -1,6 +1,8 @@
 // implementations of ExpansionPolicy
 
-use super::{ExpansionPolicy, Heuristic, HeuristicConfig, MCTSConfig, MCTSGame, SimulationScore};
+use super::{
+    ExpansionPolicy, Heuristic, HeuristicConfig, MCTSConfig, MCTSGame, MCTSObject, SimulationScore,
+};
 use rand::{prelude::SliceRandom, rng};
 
 #[derive(Clone)]
@@ -42,7 +44,7 @@ where
             false
         }
     }
-    fn pop_expandable_move(
+    fn pop_expandable_object(
         &mut self,
         _current_turn: usize,
         state: &G::State,
@@ -51,13 +53,19 @@ where
         _force: bool,
         _mcts_config: &Config,
         _heuristic_config: &H::Config,
-    ) -> Option<G::Move> {
+    ) -> MCTSObject<G> {
         if let Some(moves) = &mut self.unexpanded_moves {
-            moves.pop()
+            moves
+                .pop()
+                .map(MCTSObject::Move)
+                .unwrap_or(MCTSObject::None)
         } else {
             let mut moves: Vec<_> = G::available_moves(state).collect();
             moves.shuffle(&mut rng());
-            let mv = moves.pop();
+            let mv = moves
+                .pop()
+                .map(MCTSObject::Move)
+                .unwrap_or(MCTSObject::None);
             self.unexpanded_moves = Some(moves);
             mv
         }
@@ -133,7 +141,7 @@ where
             false
         }
     }
-    fn pop_expandable_move(
+    fn pop_expandable_object(
         &mut self,
         _current_turn: usize,
         state: &G::State,
@@ -142,17 +150,23 @@ where
         force: bool,
         mcts_config: &Config,
         _heuristic_config: &H::Config,
-    ) -> Option<G::Move> {
+    ) -> MCTSObject<G> {
         if let Some(moves) = &mut self.unexpanded_moves {
             if force || num_children < Self::allowed_children(visits, mcts_config) {
-                moves.pop()
+                moves
+                    .pop()
+                    .map(MCTSObject::Move)
+                    .unwrap_or(MCTSObject::None)
             } else {
-                None
+                MCTSObject::None
             }
         } else {
             let mut moves = G::available_moves(state).collect::<Vec<_>>();
             moves.shuffle(&mut rng());
-            let mv = moves.pop();
+            let mv = moves
+                .pop()
+                .map(MCTSObject::Move)
+                .unwrap_or(MCTSObject::None);
             self.unexpanded_moves = Some(moves);
             mv
         }
@@ -174,7 +188,7 @@ where
     H: Heuristic<G, S>,
     Config: MCTSConfig<G::Player>,
 {
-    pub unexpanded_moves: Option<Vec<(f32, G::Move)>>,
+    pub unexpanded_objects: Option<Vec<(f32, MCTSObject<G>)>>,
     phantom: std::marker::PhantomData<(S, H, Config)>,
 }
 
@@ -187,7 +201,7 @@ where
 {
     fn default() -> Self {
         Self {
-            unexpanded_moves: None,
+            unexpanded_objects: None,
             phantom: std::marker::PhantomData,
         }
     }
@@ -233,16 +247,16 @@ where
         heuristic_config: &H::Config,
     ) -> bool {
         let threshold = Self::threshold(visits, heuristic_config);
-        if let Some(moves) = &self.unexpanded_moves
+        if let Some(states) = &self.unexpanded_objects
             && num_children < Self::allowed_children(visits, mcts_config)
-            && moves.iter().any(|(score, _)| *score >= threshold)
+            && states.iter().any(|(score, _)| *score >= threshold)
         {
             true
         } else {
             false
         }
     }
-    fn pop_expandable_move(
+    fn pop_expandable_object(
         &mut self,
         current_turn: usize,
         state: &G::State,
@@ -251,62 +265,66 @@ where
         force: bool,
         mcts_config: &Config,
         heuristic_config: &H::Config,
-    ) -> Option<G::Move> {
+    ) -> MCTSObject<G> {
         if let Some(max_turn) = heuristic_config.max_turn()
             && current_turn > max_turn
         {
             // fall back to progressive widening, if current_turn exceeds max_turn
-            if let Some(moves) = &mut self.unexpanded_moves {
+            if let Some(states) = &mut self.unexpanded_objects {
                 if force || num_children < Self::allowed_children(visits, mcts_config) {
-                    moves.pop().map(|(_, m)| m)
+                    states.pop().map(|(_, o)| o).unwrap_or(MCTSObject::None)
                 } else {
-                    None
+                    MCTSObject::None
                 }
             } else {
-                let mut moves = G::available_moves(state)
-                    .map(|mv| (0.0, mv))
+                let mut objects = G::available_moves(state)
+                    .map(|mv| (0.0, MCTSObject::Move(mv)))
                     .collect::<Vec<_>>();
-                moves.shuffle(&mut rng());
-                let mv = moves.pop().map(|(_, mv)| mv);
-                self.unexpanded_moves = Some(moves);
+                objects.shuffle(&mut rng());
+                let mv = objects.pop().map(|(_, mv)| mv).unwrap_or(MCTSObject::None);
+                self.unexpanded_objects = Some(objects);
                 mv
             }
         } else
         // heuristic progressive widening
-        if let Some(moves) = &mut self.unexpanded_moves {
+        if let Some(objects) = &mut self.unexpanded_objects {
             let threshold = Self::threshold(visits, heuristic_config);
             if force
                 || (num_children < Self::allowed_children(visits, mcts_config)
-                    && moves.iter().any(|(score, _)| *score >= threshold))
+                    && objects.iter().any(|(score, _)| *score >= threshold))
             {
-                moves.pop().map(|(_, m)| m)
+                objects.pop().map(|(_, m)| m).unwrap_or(MCTSObject::None)
             } else {
-                None
+                MCTSObject::None
             }
         } else {
-            let mut heuristic_moves = G::available_moves(state)
+            let mut heuristic_states = G::available_moves(state)
                 .map(|mv| {
+                    let new_state = G::apply_move(state, &mv);
                     (
                         // current player, because we apply mv of current player to state and want to get
                         // resulting heuristic score of current player
-                        H::evaluate_move(state, &mv, heuristic_config)
+                        H::evaluate_state(state, heuristic_config)
                             .get_player_score(G::current_player(state)),
-                        mv,
+                        MCTSObject::State(mv, new_state),
                     )
                 })
                 .collect::<Vec<_>>();
-            heuristic_moves.shuffle(&mut rng());
-            heuristic_moves.sort_unstable_by(|a, b| {
+            heuristic_states.shuffle(&mut rng());
+            heuristic_states.sort_unstable_by(|a, b| {
                 a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal)
             });
-            let mv = heuristic_moves.pop().map(|(_, m)| m);
-            self.unexpanded_moves = Some(heuristic_moves);
-            mv
+            let state = heuristic_states
+                .pop()
+                .map(|(_, m)| m)
+                .unwrap_or(MCTSObject::None);
+            self.unexpanded_objects = Some(heuristic_states);
+            state
         }
     }
     fn is_fully_expanded(&self) -> bool {
-        if let Some(moves) = &self.unexpanded_moves {
-            moves.is_empty()
+        if let Some(objects) = &self.unexpanded_objects {
+            objects.is_empty()
         } else {
             false
         }

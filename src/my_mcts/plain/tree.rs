@@ -3,8 +3,8 @@ use crate::my_mcts::SimulationScore;
 // plain implementation of MCTSTree
 use super::{
     BaseEdge, BaseNode, BfsWalker, GuaranteedOutcome, Heuristic, MCTSAlgo, MCTSEdge, MCTSGame,
-    MCTSNode, MCTSTree, PruneToRoot, Reserve, TranspositionHashMap, TranspositionTable, TreeSize,
-    UCTStatsPolicy,
+    MCTSNode, MCTSObject, MCTSTree, PruneToRoot, Reserve, TranspositionHashMap, TranspositionTable,
+    TreeSize, UCTStatsPolicy,
 };
 
 // plain type of TranspositionHashMap, which works with PlainTree
@@ -464,18 +464,18 @@ where
         self.nodes[id].should_expand(visits, num_children, mcts_config, heuristic_config)
     }
 
-    fn pop_target_expandable_move(
+    fn pop_target_expandable_object(
         &mut self,
         current_turn: usize,
         path_node: Self::PathNode,
         force: bool,
         mcts_config: &A::Config,
         heuristic_config: &H::Config,
-    ) -> Option<G::Move> {
+    ) -> MCTSObject<G> {
         let visits = self.get_target_visits(path_node);
         let id = self.target(path_node);
         let num_children = self.count_children(id);
-        self.nodes[id].pop_expandable_move(
+        self.nodes[id].pop_expandable_object(
             current_turn,
             visits,
             num_children,

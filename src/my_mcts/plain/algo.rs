@@ -1,5 +1,7 @@
 // Plain implementation of MCTS
 
+use crate::my_mcts::MCTSObject;
+
 use super::{
     ExpansionPolicy, Heuristic, MCTSAlgo, MCTSConfig, MCTSGame, MCTSTree, MoveStats,
     SelectMovePolicy, SimulationPolicy, SimulationScore, SolverPolicy, TwoPlayerScore, UCTPolicy,
@@ -164,15 +166,21 @@ where
             // If the node has been visited and is not terminal or if we are at root, we need to expand it.
             let mut selected_path_node = None;
 
-            // generate new children nodes from expandable moves
-            while let Some(mv) = tree.pop_target_expandable_move(
-                current_turn,
-                current_path_node,
-                force_expansion,
-                &self.mcts_config,
-                &self.heuristic_config,
-            ) {
-                let new_state = G::apply_move(tree.get_node_state(current_id), &mv);
+            // generate new children nodes from expandable objects
+            loop {
+                let (new_state, mv) = match tree.pop_target_expandable_object(
+                    current_turn,
+                    current_path_node,
+                    force_expansion,
+                    &self.mcts_config,
+                    &self.heuristic_config,
+                ) {
+                    MCTSObject::Move(mv) => {
+                        (G::apply_move(tree.get_node_state(current_id), &mv), mv)
+                    }
+                    MCTSObject::State(mv, st) => (st, mv),
+                    MCTSObject::None => break,
+                };
                 if let Some(cached_node_id) = tree.get_cached_node_id(&new_state) {
                     let linked_path_node = tree.link_child(current_id, mv, cached_node_id);
                     if tree.get_target_visits(linked_path_node) == 0 {
@@ -235,17 +243,17 @@ where
 
                     // set next state with move provided by simulation policy (default is random
                     // selection of available moves)
-                    current_state = G::apply_move(
+                    current_state = match SP::select_object(
+                        current_turn,
                         &current_state,
-                        &SP::select_move(
-                            current_turn,
-                            &current_state,
-                            depth,
-                            &self.mcts_config,
-                            &self.heuristic_config,
-                        )
-                        .expect("No available moves"),
-                    );
+                        depth,
+                        &self.mcts_config,
+                        &self.heuristic_config,
+                    ) {
+                        MCTSObject::Move(mv) => G::apply_move(&current_state, &mv),
+                        MCTSObject::State(_, st) => st,
+                        MCTSObject::None => panic!("No available object"),
+                    };
                     depth += 1;
 
                     // check for terminal state

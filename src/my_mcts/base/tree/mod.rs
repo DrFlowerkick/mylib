@@ -13,6 +13,6 @@ pub use policies::*;
 pub use uct_caching::*;
 
 use super::{
-    GuaranteedOutcome, Heuristic, MCTSAlgo, MCTSConfig, MCTSEdge, MCTSGame, MCTSNode, Reserve,
-    TranspositionTable, UCTCache, UCTPolicy, UCTStatsPolicy,
+    GuaranteedOutcome, Heuristic, MCTSAlgo, MCTSConfig, MCTSEdge, MCTSGame, MCTSNode, MCTSObject,
+    Reserve, TranspositionTable, UCTCache, UCTPolicy, UCTStatsPolicy,
 };

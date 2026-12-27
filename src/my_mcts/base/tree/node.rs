@@ -2,7 +2,7 @@
 
 use crate::my_mcts::{ExpansionPolicy, SolverPolicy};
 
-use super::{GuaranteedOutcome, Heuristic, MCTSAlgo, MCTSGame, MCTSNode, UCTCache};
+use super::{GuaranteedOutcome, Heuristic, MCTSAlgo, MCTSGame, MCTSNode, MCTSObject, UCTCache};
 
 #[derive(Clone)]
 pub struct BaseNode<G, H, A, UC>
@@ -75,7 +75,7 @@ where
             .should_expand(visits, num_children, mcts_config, heuristic_config)
     }
 
-    fn pop_expandable_move(
+    fn pop_expandable_object(
         &mut self,
         current_turn: usize,
         visits: usize,
@@ -83,9 +83,9 @@ where
         force: bool,
         mcts_config: &A::Config,
         heuristic_config: &H::Config,
-    ) -> Option<G::Move> {
+    ) -> MCTSObject<G> {
         let (state, ep) = (&self.state, &mut self.expansion_policy);
-        ep.pop_expandable_move(
+        ep.pop_expandable_object(
             current_turn,
             state,
             visits,
