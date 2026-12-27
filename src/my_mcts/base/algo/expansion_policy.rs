@@ -300,7 +300,8 @@ where
         } else {
             let mut heuristic_states = G::available_moves(state)
                 .map(|mv| {
-                    let new_state = G::apply_move(state, &mv);
+                    let mut new_state = G::apply_move(state, &mv);
+                    H::update_state(&mut new_state, heuristic_config);
                     (
                         // current player, because we apply mv of current player to state and want to get
                         // resulting heuristic score of current player

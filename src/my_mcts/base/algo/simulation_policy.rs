@@ -32,11 +32,10 @@ where
         heuristic_config: &H::Config,
     ) -> Option<S> {
         if depth.is_multiple_of(mcts_config.early_cut_off_turn().min(1)) {
+            // if NoHeuristic is used, H::evaluate_state() falls back to
+            // G::evaluate_state() !
             let heuristic = H::evaluate_state(state, heuristic_config);
             if depth >= mcts_config.early_cut_off_depth() {
-                // previous player, because the current state results from the move of the previous player
-                // and we want to check, if the move of the previous player results in a good enough score
-                // to cutoff the simulation
                 Some(heuristic)
             } else {
                 None

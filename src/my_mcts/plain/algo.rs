@@ -176,7 +176,9 @@ where
                     &self.heuristic_config,
                 ) {
                     MCTSObject::Move(mv) => {
-                        (G::apply_move(tree.get_node_state(current_id), &mv), mv)
+                        let mut ns = G::apply_move(tree.get_node_state(current_id), &mv);
+                        H::update_state(&mut ns, &self.heuristic_config);
+                        (ns, mv)
                     }
                     MCTSObject::State(mv, st) => (st, mv),
                     MCTSObject::None => break,

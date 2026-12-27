@@ -13,4 +13,5 @@ impl<G: MCTSGame, S: SimulationScore<G>> Heuristic<G, S> for NoHeuristic {
     fn evaluate_state(state: &G::State, _heuristic_config: &Self::Config) -> S {
         G::evaluate(state).map_or_else(|| S::default(), |o| o.into())
     }
+    fn update_state(_state: &mut G::State, _heuristic_config: &Self::Config) {}
 }
