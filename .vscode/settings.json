@@ -20,7 +20,9 @@
     "PWTTT",
     "repr",
     "rustc",
-    "serde"
+    "serde",
+    "TLBR",
+    "TRBL"
   ],
   // windows
   "[windows]": {

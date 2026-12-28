@@ -1,8 +1,11 @@
 // This is an example for usage of monte carlo tree search lib
 
 pub mod mcts_tic_tac_toe;
-use std::collections::HashSet;
+pub mod ttt_bit_map;
+pub mod mcts_ttt_bit_map;
 
+
+use std::collections::HashSet;
 use crate::{
     my_map_3x3::{CellIndex3x3, MyMap3x3},
     my_mcts::TwoPlayerOutcome,
