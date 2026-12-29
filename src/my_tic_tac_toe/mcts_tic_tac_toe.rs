@@ -98,7 +98,7 @@ mod tests {
     type TTTBasicMCTS = TwoPlayerPlainMCTS<
         TicTacToeMCTSGame,
         NoHeuristic,
-        BaseConfig<TwoPlayer>,
+        BaseConfig,
         StaticC,
         ExpandAll<TicTacToeMCTSGame>,
         DefaultSimulationPolicy,
@@ -110,9 +110,9 @@ mod tests {
     type TTTFullMCTS = TwoPlayerPlainMCTS<
         TicTacToeMCTSGame,
         NoHeuristic,
-        BaseConfig<TwoPlayer>,
+        BaseConfig,
         DynamicC,
-        ProgressiveWidening<TicTacToeMCTSGame, BaseConfig<TwoPlayer>>,
+        ProgressiveWidening<TicTacToeMCTSGame, BaseConfig>,
         DefaultSimulationPolicy,
         MostVisitedAndMaxMean,
         SolverBounds<TicTacToeMCTSGame>,

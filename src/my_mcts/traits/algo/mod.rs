@@ -7,4 +7,4 @@ pub use config::*;
 pub use core_algo::*;
 pub use policies::*;
 
-use super::{GamePlayer, Heuristic, MCTSGame, MCTSTree};
+use super::{Heuristic, MCTSGame, MCTSTree};

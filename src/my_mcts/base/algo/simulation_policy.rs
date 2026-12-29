@@ -10,7 +10,7 @@ where
     G: MCTSGame,
     S: SimulationScore<G>,
     H: Heuristic<G, S>,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 {
 }
 
@@ -22,7 +22,7 @@ where
     G: MCTSGame,
     S: SimulationScore<G>,
     H: Heuristic<G, S>,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 {
     fn should_cutoff(
         _current_turn: usize,
@@ -54,7 +54,7 @@ where
     G: MCTSGame,
     S: SimulationScore<G>,
     H: Heuristic<G, S>,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 {
     fn should_cutoff(
         current_turn: usize,

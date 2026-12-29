@@ -29,7 +29,7 @@ where
     G: MCTSGame,
     S: SimulationScore<G>,
     H: Heuristic<G, S>,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 {
     fn should_expand(
         &self,
@@ -83,7 +83,7 @@ where
 pub struct ProgressiveWidening<G, Config>
 where
     G: MCTSGame,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 {
     pub unexpanded_moves: Option<Vec<G::Move>>,
     phantom: std::marker::PhantomData<Config>,
@@ -92,7 +92,7 @@ where
 impl<G, Config> Default for ProgressiveWidening<G, Config>
 where
     G: MCTSGame,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 {
     fn default() -> Self {
         Self {
@@ -105,7 +105,7 @@ where
 impl<G, Config> ProgressiveWidening<G, Config>
 where
     G: MCTSGame,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 {
     fn allowed_children(visits: usize, mcts_config: &Config) -> usize {
         if visits == 0 {
@@ -123,7 +123,7 @@ where
     G: MCTSGame,
     S: SimulationScore<G>,
     H: Heuristic<G, S>,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 {
     fn should_expand(
         &self,
@@ -186,7 +186,7 @@ where
     G: MCTSGame,
     S: SimulationScore<G>,
     H: Heuristic<G, S>,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 {
     pub unexpanded_objects: Option<Vec<(f32, MCTSObject<G>)>>,
     phantom: std::marker::PhantomData<(S, H, Config)>,
@@ -197,7 +197,7 @@ where
     G: MCTSGame,
     S: SimulationScore<G>,
     H: Heuristic<G, S>,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 {
     fn default() -> Self {
         Self {
@@ -212,7 +212,7 @@ where
     G: MCTSGame,
     S: SimulationScore<G>,
     H: Heuristic<G, S>,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 {
     fn allowed_children(visits: usize, mcts_config: &Config) -> usize {
         if visits == 0 {
@@ -237,7 +237,7 @@ where
     G: MCTSGame,
     S: SimulationScore<G>,
     H: Heuristic<G, S>,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 {
     fn should_expand(
         &self,

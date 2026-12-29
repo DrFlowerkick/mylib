@@ -44,11 +44,8 @@ where
     }
 
     fn calc_exploration_score(&mut self, parent_visits: usize, mcts_config: &A::Config) -> f32 {
-        self.uct_cache.calc_exploration_score(
-            parent_visits,
-            mcts_config,
-            G::previous_player(&self.state),
-        )
+        self.uct_cache
+            .calc_exploration_score(parent_visits, mcts_config)
     }
 
     fn update_stats(&mut self, result: f32) {

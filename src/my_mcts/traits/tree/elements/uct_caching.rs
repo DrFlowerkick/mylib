@@ -6,18 +6,13 @@ pub trait UCTCache<G, UCT, Config>: Clone + Sync + Send + Default
 where
     G: MCTSGame,
     UCT: UCTPolicy<G, Config>,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 {
     fn update_stats(&mut self, _result: f32) {}
     fn calc_exploitation_score(&self) -> f32 {
         0.0
     }
-    fn calc_exploration_score(
-        &mut self,
-        _parent_visits: usize,
-        _mcts_config: &Config,
-        _acting_player: G::Player,
-    ) -> f32 {
+    fn calc_exploration_score(&mut self, _parent_visits: usize, _mcts_config: &Config) -> f32 {
         0.0
     }
     fn get_visits(&self) -> Option<usize> {

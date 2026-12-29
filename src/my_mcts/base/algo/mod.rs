@@ -17,7 +17,7 @@ pub use solver_policy::*;
 pub use uct_policy::*;
 
 use super::{
-    ExpansionPolicy, GamePlayer, Heuristic, HeuristicConfig, MCTSConfig, MCTSGame, MCTSObject,
-    MoveStats, SelectMovePolicy, SimulationPolicy, SimulationScore, SolverPolicy, TwoPlayer,
-    TwoPlayerOutcome, UCTPolicy,
+    ExpansionPolicy, Heuristic, HeuristicConfig, MCTSConfig, MCTSGame, MCTSObject, MoveStats,
+    SelectMovePolicy, SimulationPolicy, SimulationScore, SolverPolicy, TwoPlayer, TwoPlayerOutcome,
+    UCTPolicy,
 };

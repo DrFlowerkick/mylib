@@ -20,7 +20,7 @@ pub trait SimulationScore<G: MCTSGame>:
 }
 
 pub trait MCTSAlgo<G: MCTSGame, H: Heuristic<G, Self::Score>>: Sized + Clone + Sync + Send {
-    type Config: MCTSConfig<G::Player>;
+    type Config: MCTSConfig;
     type UCT: UCTPolicy<G, Self::Config>;
     type Expansion: ExpansionPolicy<G, Self::Score, H, Self::Config>;
     type Simulation: SimulationPolicy<G, Self::Score, H, Self::Config>;

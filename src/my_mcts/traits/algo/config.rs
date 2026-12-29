@@ -1,13 +1,11 @@
 // Configuration trait for MCTS, which supports base implementation of UCT, expansion,
 // and simulation policies.
 
-use super::GamePlayer;
-
-pub trait MCTSConfig<Player: GamePlayer>: Clone + Sync + Send {
+pub trait MCTSConfig: Clone + Sync + Send {
     fn exploration_constant(&self) -> f32 {
         1.4
     }
-    fn exploration_boost(&self, _player: Player) -> f32 {
+    fn exploration_boost(&self) -> f32 {
         1.0
     }
     fn progressive_widening_constant(&self) -> f32 {

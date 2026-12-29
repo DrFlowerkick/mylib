@@ -1,7 +1,10 @@
 // mcts implementation for Tic Tac Toe with bit map
 
-use super::{ttt_bit_map::*};
-use crate::{my_map_3x3::CellIndex3x3, my_mcts::{MCTSGame, TwoPlayer, TwoPlayerOutcome}};
+use super::ttt_bit_map::*;
+use crate::{
+    my_map_3x3::CellIndex3x3,
+    my_mcts::{MCTSGame, TwoPlayer, TwoPlayerOutcome},
+};
 
 // TicTacToeGameData is used by UltTTT. Since I want to make memory usage as small as possible,
 // I separate current_player from TicTacToeGameData.
@@ -70,8 +73,8 @@ impl MCTSGame for TTTBitMCTSGame {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::TicTacToeStatus;
+    use super::*;
     use rand::{prelude::*, rng};
 
     use crate::my_mcts::{
@@ -84,7 +87,7 @@ mod tests {
     type TTTBasicMCTS = TwoPlayerPlainMCTS<
         TTTBitMCTSGame,
         NoHeuristic,
-        BaseConfig<TwoPlayer>,
+        BaseConfig,
         StaticC,
         ExpandAll<TTTBitMCTSGame>,
         DefaultSimulationPolicy,
@@ -96,9 +99,9 @@ mod tests {
     type TTTFullMCTS = TwoPlayerPlainMCTS<
         TTTBitMCTSGame,
         NoHeuristic,
-        BaseConfig<TwoPlayer>,
+        BaseConfig,
         DynamicC,
-        ProgressiveWidening<TTTBitMCTSGame, BaseConfig<TwoPlayer>>,
+        ProgressiveWidening<TTTBitMCTSGame, BaseConfig>,
         DefaultSimulationPolicy,
         MostVisitedAndMaxMean,
         SolverBounds<TTTBitMCTSGame>,
@@ -146,8 +149,7 @@ mod tests {
                         let selected_move =
                             mcts_tic_tac_toe.select_move(&mut mcts_tree_tic_tac_toe).0;
                         eprintln!("me : {}", selected_move);
-                        ttt_game_data =
-                            TTTBitMCTSGame::apply_move(&ttt_game_data, selected_move);
+                        ttt_game_data = TTTBitMCTSGame::apply_move(&ttt_game_data, selected_move);
                     }
                     TwoPlayer::Second => {
                         // let opp act by choosing a random action
@@ -213,8 +215,7 @@ mod tests {
                         let selected_move =
                             mcts_tic_tac_toe.select_move(&mut mcts_tree_tic_tac_toe).0;
                         eprintln!("me : {}", selected_move);
-                        ttt_game_data =
-                            TTTBitMCTSGame::apply_move(&ttt_game_data, selected_move);
+                        ttt_game_data = TTTBitMCTSGame::apply_move(&ttt_game_data, selected_move);
                     }
                     TwoPlayer::Second => {
                         // let opp act by choosing a random action

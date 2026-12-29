@@ -3,7 +3,7 @@
 use super::{Heuristic, MCTSConfig, MCTSGame, SimulationScore};
 use rand::{prelude::IteratorRandom, rng};
 
-pub trait UCTPolicy<G: MCTSGame, Config: MCTSConfig<G::Player>>: Clone + Sync + Send {
+pub trait UCTPolicy<G: MCTSGame, Config: MCTSConfig>: Clone + Sync + Send {
     fn exploitation_score(accumulated_value: f32, visits: usize) -> f32 {
         if visits == 0 {
             return 0.0;
@@ -11,12 +11,7 @@ pub trait UCTPolicy<G: MCTSGame, Config: MCTSConfig<G::Player>>: Clone + Sync + 
         accumulated_value / visits as f32
     }
 
-    fn exploration_score(
-        visits: usize,
-        parent_visits: usize,
-        mcts_config: &Config,
-        _acting_player: G::Player,
-    ) -> f32 {
+    fn exploration_score(visits: usize, parent_visits: usize, mcts_config: &Config) -> f32 {
         if visits == 0 {
             return f32::INFINITY;
         }
@@ -35,7 +30,7 @@ pub trait ExpansionPolicy<
     G: MCTSGame,
     S: SimulationScore<G>,
     H: Heuristic<G, S>,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 >: Clone + Sync + Send + Default
 {
     fn should_expand(
@@ -65,7 +60,7 @@ pub trait SimulationPolicy<
     G: MCTSGame,
     S: SimulationScore<G>,
     H: Heuristic<G, S>,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 >: Clone + Sync + Send
 {
     // if state meets the cutoff condition, should_cutoff() returns a SimulationScore,

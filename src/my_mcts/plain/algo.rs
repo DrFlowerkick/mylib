@@ -16,7 +16,7 @@ pub struct PlainMCTS<G, H, MC, UP, EP, SP, SS, MP, SO>
 where
     G: MCTSGame,
     H: Heuristic<G, SS>,
-    MC: MCTSConfig<G::Player>,
+    MC: MCTSConfig,
     UP: UCTPolicy<G, MC>,
     EP: ExpansionPolicy<G, SS, H, MC>,
     SP: SimulationPolicy<G, SS, H, MC>,
@@ -33,7 +33,7 @@ impl<G, H, MC, UP, EP, SP, SS, MP, SO> PlainMCTS<G, H, MC, UP, EP, SP, SS, MP, S
 where
     G: MCTSGame,
     H: Heuristic<G, SS>,
-    MC: MCTSConfig<G::Player>,
+    MC: MCTSConfig,
     UP: UCTPolicy<G, MC>,
     EP: ExpansionPolicy<G, SS, H, MC>,
     SP: SimulationPolicy<G, SS, H, MC>,
@@ -55,7 +55,7 @@ impl<G, H, MC, UP, EP, SP, SS, MP, SO> MCTSAlgo<G, H>
 where
     G: MCTSGame,
     H: Heuristic<G, SS>,
-    MC: MCTSConfig<G::Player>,
+    MC: MCTSConfig,
     UP: UCTPolicy<G, MC>,
     EP: ExpansionPolicy<G, SS, H, MC>,
     SP: SimulationPolicy<G, SS, H, MC>,

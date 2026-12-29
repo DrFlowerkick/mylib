@@ -38,14 +38,9 @@ where
         self.uct_cache.calc_exploitation_score()
     }
 
-    fn calc_exploration_score(
-        &mut self,
-        parent_visits: usize,
-        mcts_config: &A::Config,
-        acting_player: G::Player,
-    ) -> f32 {
+    fn calc_exploration_score(&mut self, parent_visits: usize, mcts_config: &A::Config) -> f32 {
         self.uct_cache
-            .calc_exploration_score(parent_visits, mcts_config, acting_player)
+            .calc_exploration_score(parent_visits, mcts_config)
     }
 
     fn update_stats(&mut self, result: f32) {

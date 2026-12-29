@@ -426,9 +426,8 @@ where
         {
             let node_uct = child.calc_exploitation_score()
                 + child.calc_exploration_score(parent_visits, mcts_config);
-            let acting_player = G::previous_player(child.get_state());
             let edge_uct = edge_to_child.calc_exploitation_score()
-                + edge_to_child.calc_exploration_score(parent_visits, mcts_config, acting_player);
+                + edge_to_child.calc_exploration_score(parent_visits, mcts_config);
 
             let uct = node_uct + edge_uct;
             if uct > best_uct {

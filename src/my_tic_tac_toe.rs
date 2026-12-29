@@ -1,15 +1,14 @@
 // This is an example for usage of monte carlo tree search lib
 
 pub mod mcts_tic_tac_toe;
-pub mod ttt_bit_map;
 pub mod mcts_ttt_bit_map;
+pub mod ttt_bit_map;
 
-
-use std::collections::HashSet;
 use crate::{
     my_map_3x3::{CellIndex3x3, MyMap3x3},
     my_mcts::TwoPlayerOutcome,
 };
+use std::collections::HashSet;
 
 // TicTacToeStatus is used for cell and game status of TicTacToe
 #[repr(i8)]

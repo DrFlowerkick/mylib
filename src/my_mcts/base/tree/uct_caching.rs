@@ -9,7 +9,7 @@ impl<G, UCT, Config> UCTCache<G, UCT, Config> for NoUCTCache
 where
     G: MCTSGame,
     UCT: UCTPolicy<G, Config>,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 {
 }
 
@@ -23,7 +23,7 @@ impl<G, UCT, Config> UCTCache<G, UCT, Config> for ExploitationOnly
 where
     G: MCTSGame,
     UCT: UCTPolicy<G, Config>,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 {
     fn calc_exploitation_score(&self) -> f32 {
         UCT::exploitation_score(self.accumulated_value, self.visits)
@@ -52,15 +52,10 @@ impl<G, UCT, Config> UCTCache<G, UCT, Config> for ExplorationOnly
 where
     G: MCTSGame,
     UCT: UCTPolicy<G, Config>,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 {
-    fn calc_exploration_score(
-        &mut self,
-        parent_visits: usize,
-        mcts_config: &Config,
-        acting_player: G::Player,
-    ) -> f32 {
-        UCT::exploration_score(self.visits, parent_visits, mcts_config, acting_player)
+    fn calc_exploration_score(&mut self, parent_visits: usize, mcts_config: &Config) -> f32 {
+        UCT::exploration_score(self.visits, parent_visits, mcts_config)
     }
 
     fn update_stats(&mut self, _result: f32) {
@@ -82,19 +77,14 @@ impl<G, UCT, Config> UCTCache<G, UCT, Config> for ExploitationAndExploration
 where
     G: MCTSGame,
     UCT: UCTPolicy<G, Config>,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 {
     fn calc_exploitation_score(&self) -> f32 {
         UCT::exploitation_score(self.accumulated_value, self.visits)
     }
 
-    fn calc_exploration_score(
-        &mut self,
-        parent_visits: usize,
-        mcts_config: &Config,
-        acting_player: G::Player,
-    ) -> f32 {
-        UCT::exploration_score(self.visits, parent_visits, mcts_config, acting_player)
+    fn calc_exploration_score(&mut self, parent_visits: usize, mcts_config: &Config) -> f32 {
+        UCT::exploration_score(self.visits, parent_visits, mcts_config)
     }
 
     fn update_stats(&mut self, result: f32) {
@@ -122,7 +112,7 @@ impl<G, UCT, Config> UCTCache<G, UCT, Config> for ExploitationOnlyWithScoreCache
 where
     G: MCTSGame,
     UCT: UCTPolicy<G, Config>,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 {
     fn calc_exploitation_score(&self) -> f32 {
         self.exploitation_score
@@ -154,18 +144,13 @@ impl<G, UCT, Config> UCTCache<G, UCT, Config> for ExplorationOnlyWithScoreCache
 where
     G: MCTSGame,
     UCT: UCTPolicy<G, Config>,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 {
-    fn calc_exploration_score(
-        &mut self,
-        parent_visits: usize,
-        mcts_config: &Config,
-        acting_player: G::Player,
-    ) -> f32 {
+    fn calc_exploration_score(&mut self, parent_visits: usize, mcts_config: &Config) -> f32 {
         // update exploration score, if parent_visits changed
         if self.parent_visits != parent_visits {
             self.exploration_score =
-                UCT::exploration_score(self.visits, parent_visits, mcts_config, acting_player);
+                UCT::exploration_score(self.visits, parent_visits, mcts_config);
             self.parent_visits = parent_visits;
         }
         self.exploration_score
@@ -193,22 +178,17 @@ impl<G, UCT, Config> UCTCache<G, UCT, Config> for ExploitationAndExplorationWith
 where
     G: MCTSGame,
     UCT: UCTPolicy<G, Config>,
-    Config: MCTSConfig<G::Player>,
+    Config: MCTSConfig,
 {
     fn calc_exploitation_score(&self) -> f32 {
         self.exploitation_score
     }
 
-    fn calc_exploration_score(
-        &mut self,
-        parent_visits: usize,
-        mcts_config: &Config,
-        acting_player: G::Player,
-    ) -> f32 {
+    fn calc_exploration_score(&mut self, parent_visits: usize, mcts_config: &Config) -> f32 {
         // update exploration score, if parent_visits changed
         if self.parent_visits != parent_visits {
             self.exploration_score =
-                UCT::exploration_score(self.visits, parent_visits, mcts_config, acting_player);
+                UCT::exploration_score(self.visits, parent_visits, mcts_config);
             self.parent_visits = parent_visits;
         }
         self.exploration_score
