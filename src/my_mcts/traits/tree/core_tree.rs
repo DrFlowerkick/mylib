@@ -1,6 +1,7 @@
 // tree trait of mcts
 
 use super::{Heuristic, MCTSAlgo, MCTSGame, MCTSObject};
+use std::fmt::Debug;
 
 // ToDo: This API is kinda "unsafe". We expect proper usage, but it is easily broken, e.g.:
 // - call set_root() with a new_root_id, which does not exist in tree.
@@ -14,8 +15,8 @@ where
     H: Heuristic<G, A::Score>,
     A: MCTSAlgo<G, H>,
 {
-    type NodeID: Copy + Eq + std::fmt::Debug;
-    type PathNode: Copy + Eq + std::fmt::Debug;
+    type NodeID: Clone + Copy + Eq + Debug;
+    type PathNode: Clone + Copy + Eq + Debug;
 
     fn root_id(&self) -> Option<Self::NodeID>;
     fn init_root(&mut self, state: G::State) -> Self::NodeID;

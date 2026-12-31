@@ -584,14 +584,11 @@ where
             }
         }
 
+        // update IDs in transposition table (removes all states, which point to ID < min_id)
+        self.transposition_table.update_ids(min_id);
+
         // reset root id
         self.set_root(0);
-        // refill transposition table
-        self.transposition_table.clear();
-        let (tt, nodes) = (&mut self.transposition_table, &self.nodes);
-        for (id, node) in nodes.iter().enumerate() {
-            tt.insert(node.get_state().clone(), id);
-        }
     }
     fn prune_to_root_if<F>(&mut self, pred: F)
     where
