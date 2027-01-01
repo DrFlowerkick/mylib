@@ -1,11 +1,10 @@
-use crate::my_mcts::SimulationScore;
-
 // plain implementation of MCTSTree
 use super::{
     BaseEdge, BaseNode, BfsWalker, GuaranteedOutcome, Heuristic, MCTSAlgo, MCTSEdge, MCTSGame,
-    MCTSNode, MCTSObject, MCTSTree, PruneToRoot, Reserve, TranspositionHashMap, TranspositionTable,
-    TreeSize, UCTStatsPolicy,
+    MCTSNode, MCTSObject, MCTSTree, PruneToRoot, Reserve, SimulationScore, TranspositionHashMap,
+    TranspositionTable, TreeSize, UCTStatsPolicy,
 };
+use std::collections::VecDeque;
 
 // plain type of TranspositionHashMap, which works with PlainTree
 pub type PlainTTHashMap<State> = TranspositionHashMap<State, usize>;
@@ -567,11 +566,30 @@ where
         // with transposition table it is possible, that root has nodes "below"
         // it, which were created before root. Therefore we need to find minimum
         // node id after root in edges
-        let min_id = self.edges[root_id..]
-            .iter()
-            .flat_map(|e| e.iter().map(|(i, _)| *i))
-            .min()
-            .unwrap_or_default();
+        let min_id = if self
+            .transposition_table
+            .get(self.nodes[root_id].get_state())
+            .is_none()
+        {
+            root_id
+        } else {
+            // only visit children and sub-children starting from root id
+            let mut seen = vec![false; self.nodes.len()];
+            let mut queue: VecDeque<usize> = VecDeque::with_capacity(self.nodes.len() - root_id);
+            queue.push_back(root_id);
+            let mut min_id = root_id;
+            while let Some(id) = queue.pop_front() {
+                if seen[id] {
+                    continue;
+                }
+                seen[id] = true;
+                min_id = min_id.min(id);
+                for (child_id, _) in self.edges[id].iter() {
+                    queue.push_back(*child_id);
+                }
+            }
+            min_id
+        };
 
         // remove all nodes and edges before min_id
         self.nodes.drain(..min_id);
