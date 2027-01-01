@@ -2,9 +2,9 @@
 
 use super::GamePlayer;
 
-pub trait MCTSGame: Sized + Clone + Sync + Send {
+pub trait MCTSGame: Sized + Clone + Sync + Send + 'static {
     type State: Clone + PartialEq + Sync + Send;
-    type Move: Clone + Sync + Send;
+    type Move: Clone + Sync + Send + 'static;
     type Player: GamePlayer;
     type Outcome: Clone + Copy + Sync + Send;
 
